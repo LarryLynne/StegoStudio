@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Stego Studio Pro</title>
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --bg-panel: #1e1e1e;
+            --border: #333;
+            --accent: #007acc; /* Основной цвет кнопок */
+            --accent-hover: #0062a3;
+            --text-main: #eee;
+            --text-dim: #aaa;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* ОСНОВНАЯ СЕТКА */
+        .app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 280px;
+            height: 100vh;
+        }
+
+        /* ПАНЕЛИ */
+        .panel {
+            background-color: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 15px;
+            background: #252525;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            color: #fff;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-content {
+            padding: 15px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        /* ЦЕНТРАЛЬНАЯ ОБЛАСТЬ */
+        .main-view {
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #mainCanvas {
+            max-width: 95%;
+            max-height: 90vh;
+            image-rendering: pixelated;
+            box-shadow: 0 0 50px rgba(0,0,0,0.6);
+            /* Шахматный фон для прозрачности/пустоты */
+            background-image: linear-gradient(45deg, #111 25%, transparent 25%), 
+                              linear-gradient(-45deg, #111 25%, transparent 25%), 
+                              linear-gradient(45deg, transparent 75%, #111 75%), 
+                              linear-gradient(-45deg, transparent 75%, #111 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        /* ЕДИНЫЙ СТИЛЬ КНОПОК */
+        .btn {
+            display: block; /* Важно для label */
+            width: 100%;
+            padding: 12px;
+            cursor: pointer;
+            /*background-color: var(--accent);*/
+            color: white;
+            border: none;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: center;
+            transition: all 0.2s;
+            box-sizing: border-box; /* Чтобы padding не ломал ширину */
+            user-select: none;
+        }
+
+        .btn:hover { background-color: var(--accent-hover); }
+        .btn:active { transform: translateY(1px); }
+        
+        /* Вторичная кнопка */
+        .btn.secondary {
+            background-color: #3a3a3a;
+            color: #ccc;
+        }
+        .btn.secondary:hover { background-color: #444; color: #fff; }
+
+        /* ИНПУТЫ */
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: #111;
+            border: 1px solid var(--border);
+            color:var(--text-main);
+            padding: 10px;
+            box-sizing: border-box;
+            resize: vertical;
+            font-family: 'Consolas', monospace;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        textarea:focus { outline: 1px solid var(--accent); }
+
+        .status-msg {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 20px;
+            word-break: break-all;
+            line-height: 1.4;
+            border-left: 2px solid #444;
+            padding-left: 8px;
+        }
+
+        /* МИНИАТЮРЫ */
+        .channel-group { margin-bottom: 25px; }
+        .channel-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            padding-left: 5px;
+            border-left: 3px solid #555;
+            letter-spacing: 0.5px;
+        }
+        
+        .title-red { border-color: #ff4444; }
+        .title-green { border-color: #44ff44; }
+        .title-blue { border-color: #4444ff; }
+
+        .thumbs-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .thumb {
+            aspect-ratio: 1;
+            background: #000;
+            border: 1px solid #333;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.15s;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .thumb:hover { border-color: #fff; z-index: 2; transform: scale(1.1); box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .thumb.active { border-color: var(--text-dim); box-shadow: 0 0 0 2px var(--text-dim); z-index: 1; }
+        
+        .thumb canvas { width: 100%; height: 100%; display: block; }
+
+        /* Оверлей инфо */
+        #overlayInfo {
+            position: absolute;
+            top: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            pointer-events: none;
+            border: 1px solid #444;
+            color: var(--text-dim);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="panel">
+        <div class="panel-header">Исходник и Слои</div>
+        <div class="panel-content">
+            
+            <input type="file" id="upload" accept="image/*" style="display: none;">
+            
+            <label for="upload" class="btn secondary">
+                Открыть изображение
+            </label>
+
+            <div id="fileInfo" class="status-msg">Файл не выбран</div>
+
+            <div id="layersContainer">
+                <div style="text-align:center; color:#444; margin-top:50px; font-style:italic;">
+                    Ожидание загрузки...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-view">
+        <div id="overlayInfo">Stego Studio</div>
+        <canvas id="mainCanvas"></canvas>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">Данные</div>
+        <div class="panel-content">
+            
+            <label style="font-size:0.8rem; color:#aaa; display:block; margin-bottom:5px;">Скрыть сообщение:</label>
+            <textarea id="secretText" placeholder="Введите текст здесь..."></textarea>
+            
+            <button class="btn secondary" onclick="embedText()">Зашить текст</button>
+            <div id="embedStatus" class="status-msg"></div>
+
+            <button class="btn secondary" onclick="downloadPNG()">Скачать PNG</button>
+
+            <hr style="border:0; border-top:1px solid #333; margin: 25px 0;">
+
+            <label style="font-size:0.8rem; color:#aaa; display:block; margin-bottom:5px;">Извлечь сообщение:</label>
+            <button class="btn secondary" onclick="extractText()">Прочитать данные</button>
+            
+            <div id="extractedResult" style="margin-top:15px; color:var(--text-main); font-family:'Consolas', monospace; font-size:0.9rem; word-wrap:break-word; background:#111; padding:10px; border-radius:4px; min-height:40px; border:1px solid #333;"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- STATE ---
+    let appState = {
+        width: 0,
+        height: 0,
+        currentCtx: null,
+        imageData: null,
+        fileName: 'image'
+    };
+
+    const mainCanvas = document.getElementById('mainCanvas');
+    const overlayInfo = document.getElementById('overlayInfo');
+    const layersContainer = document.getElementById('layersContainer');
+
+    // --- UPLOAD LOGIC ---
+    document.getElementById('upload').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        appState.fileName = file.name.split('.')[0]; // Имя файла без расширения
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            const img = new Image();
+            img.onload = () => initImage(img, file.name);
+            img.src = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    function initImage(img, fname) {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        appState.width = img.width;
+        appState.height = img.height;
+        appState.currentCtx = ctx;
+        appState.imageData = ctx.getImageData(0, 0, img.width, img.height);
+
+        // Обновляем инфо о файле
+        document.getElementById('fileInfo').innerHTML = `
+            <strong>${fname}</strong><br>
+            Размер: ${img.width} &times; ${img.height} px
+        `;
+        
+        // Очищаем старые статусы
+        document.getElementById('embedStatus').textContent = '';
+        document.getElementById('extractedResult').textContent = '';
+
+        generateLayersUI();
+        showMainLayer('master', -1, 'Оригинал (RGB)');
+    }
+
+    // --- UI GENERATOR ---
+    function generateLayersUI() {
+        layersContainer.innerHTML = '';
+        
+        const groups = [
+            { id: 'master', name: 'Композит', color: '#fff', bits: false },
+            { id: 'red', name: 'Красный канал', color: 'title-red', bits: true },
+            { id: 'green', name: 'Зеленый канал', color: 'title-green', bits: true },
+            { id: 'blue', name: 'Синий канал', color: 'title-blue', bits: true }
+        ];
+
+        groups.forEach(group => {
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'channel-group';
+
+            const title = document.createElement('div');
+            title.className = `channel-title ${group.color || ''}`;
+            title.textContent = group.name;
+            groupDiv.appendChild(title);
+
+            const grid = document.createElement('div');
+            grid.className = 'thumbs-grid';
+
+            addThumb(grid, group.id, -1, 'Full');
+
+            if (group.bits) {
+                for (let b = 7; b >= 0; b--) {
+                    addThumb(grid, group.id, b, b);
+                }
+            }
+
+            groupDiv.appendChild(grid);
+            layersContainer.appendChild(groupDiv);
+        });
+    }
+
+    function addThumb(container, channel, bit, label) {
+        const div = document.createElement('div');
+        div.className = 'thumb';
+        div.title = bit === -1 ? `Весь канал` : `Бит ${bit}`;
+        
+        const cvs = document.createElement('canvas');
+        const scale = Math.min(1, 64 / appState.width);
+        cvs.width = appState.width * scale;
+        cvs.height = appState.height * scale;
+
+        renderToCanvas(cvs, channel, bit, true);
+
+        div.appendChild(cvs);
+        
+        div.onclick = () => {
+            document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+            div.classList.add('active');
+            showMainLayer(channel, bit, `${channel.toUpperCase()} ${bit === -1 ? 'Full' : 'Bit ' + bit}`);
+        };
+
+        container.appendChild(div);
+    }
+
+    function showMainLayer(channel, bit, text) {
+        overlayInfo.textContent = text;
+        mainCanvas.width = appState.width;
+        mainCanvas.height = appState.height;
+        renderToCanvas(mainCanvas, channel, bit, false);
+    }
+
+    // --- RENDERER ---
+    function renderToCanvas(canvas, channel, bit, isThumb) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const imgData = ctx.createImageData(w, h);
+        const dst = imgData.data;
+        const src = appState.imageData.data;
+
+        const ratioX = appState.width / w;
+        const ratioY = appState.height / h;
+
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const srcX = Math.floor(x * ratioX);
+                const srcY = Math.floor(y * ratioY);
+                const i = (srcY * appState.width + srcX) * 4;
+                const dI = (y * w + x) * 4;
+
+                const r = src[i];
+                const g = src[i+1];
+                const b = src[i+2];
+
+                if (channel === 'master') {
+                    dst[dI] = r; dst[dI+1] = g; dst[dI+2] = b; dst[dI+3] = 255;
+                } else {
+                    let val = 0;
+                    if (channel === 'red') val = r;
+                    if (channel === 'green') val = g;
+                    if (channel === 'blue') val = b;
+
+                    if (bit !== -1) {
+                        val = ((val >> bit) & 1) * 255;
+                    }
+
+                    dst[dI]   = (channel === 'red') ? val : 0;
+                    dst[dI+1] = (channel === 'green') ? val : 0;
+                    dst[dI+2] = (channel === 'blue') ? val : 0;
+                    dst[dI+3] = 255;
+                }
+            }
+        }
+        ctx.putImageData(imgData, 0, 0);
+    }
+
+    // --- STEGANOGRAPHY ---
+    function embedText() {
+        if (!appState.imageData) return;
+        const text = document.getElementById('secretText').value;
+        if (!text) return alert("Введите текст");
+        
+        const encoder = new TextEncoder();
+        const bytes = encoder.encode(text);
+        const data = appState.imageData.data;
+
+        if (bytes.length * 8 > data.length * 0.75) {
+             return alert("Текст слишком длинный!");
+        }
+
+        let byteIdx = 0;
+        let bitIdx = 0;
+
+        for (let i = 0; i < data.length; i++) {
+            if ((i + 1) % 4 === 0) continue;
+
+            let currentByte = (byteIdx < bytes.length) ? bytes[byteIdx] : 0;
+            if (byteIdx > bytes.length) break;
+
+            let bit = (currentByte >> bitIdx) & 1;
+            data[i] = (data[i] & 0xFE) | bit;
+
+            bitIdx++;
+            if (bitIdx === 8) {
+                bitIdx = 0;
+                byteIdx++;
+            }
+        }
+
+        appState.currentCtx.putImageData(appState.imageData, 0, 0);
+        document.getElementById('embedStatus').textContent = `Зашито ${bytes.length} байт`;
+        document.getElementById('embedStatus').style.color = '#aaa';
+        
+        const activeThumb = document.querySelector('.thumb.active');
+        if (activeThumb) activeThumb.click();
+        else showMainLayer('master', -1, 'Оригинал (Измененный)');
+    }
+
+    function extractText() {
+        if (!appState.imageData) return;
+        const data = appState.imageData.data;
+        let bytes = [];
+        let currentByte = 0;
+        let bitIdx = 0;
+
+        for (let i = 0; i < data.length; i++) {
+            if ((i + 1) % 4 === 0) continue;
+
+            const bit = data[i] & 1;
+            currentByte = currentByte | (bit << bitIdx);
+            
+            bitIdx++;
+            if (bitIdx === 8) {
+                if (currentByte === 0) break; 
+                bytes.push(currentByte);
+                currentByte = 0;
+                bitIdx = 0;
+                if (bytes.length > 500000) break; 
+            }
+        }
+
+        const decoder = new TextDecoder();
+        const resDiv = document.getElementById('extractedResult');
+        try {
+            resDiv.textContent = decoder.decode(new Uint8Array(bytes));
+            if(bytes.length === 0) resDiv.textContent = "Сообщений не найдено (или пустой результат).";
+        } catch (e) {
+            resDiv.textContent = "Ошибка декодирования (возможно, мусор).";
+        }
+    }
+
+    function downloadPNG() {
+        if (!appState.currentCtx) return;
+        const link = document.createElement('a');
+        link.download = `${appState.fileName}_secret.png`;
+        link.href = appState.currentCtx.canvas.toDataURL();
+        link.click();
+    }
+</script>
+
+</body>
+</html>
